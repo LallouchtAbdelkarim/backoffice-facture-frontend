@@ -29,4 +29,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={{ user, loading, error, retry, login, logout, reload, can: permission => !!user?.permissions.includes(permission) }}>{children}</AuthContext.Provider>
 }
 export function useAuth() { const context = useContext(AuthContext); if (!context) throw new Error('AuthProvider absent'); return context }
-export function homePath(user: Identity | null) { return user?.permissions.includes('users.read') ? '/utilisateurs' : '/acces-refuse' }
+export function homePath(user: Identity | null) { const p = user?.permissions ?? []; return p.includes('dashboard.read') ? '/dashboard' : p.includes('users.read') ? '/utilisateurs' : '/acces-refuse' }
