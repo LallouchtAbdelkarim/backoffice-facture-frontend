@@ -1,0 +1,7 @@
+.sms-counters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.sms-counters button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 120px; padding: 10px 14px; border: 1px solid var(--border, #e5e7eb); border-radius: 10px; background: #fff; cursor: pointer; text-align: left; }
+.sms-counters button span { color: var(--text-muted); font-size: var(--text-xs); }
+.sms-counters button strong { font-size: 1.25rem; color: var(--gray-900); }
+.sms-counters button.is-active { border-color: var(--brand-600, #0b6aa2); box-shadow: 0 0 0 1px var(--brand-600, #0b6aa2); }
+.sms-status { display: flex; gap: 6px; flex-wrap: wrap; }
+.audit-table td.sms-note { white-space: normal; max-width: 260px; }

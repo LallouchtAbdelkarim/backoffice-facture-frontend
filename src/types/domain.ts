@@ -1,0 +1,10 @@
+export type CampaignStatus = 'Créée' | 'Validée' | 'Programmée' | 'En cours' | 'En pause' | 'Terminée' | 'Terminée avec erreurs' | 'Annulée'
+export type SmsStatus = 'En attente' | 'En cours' | 'Accepté fournisseur' | 'Livré' | 'Échoué' | 'Résultat inconnu'
+export type Permission = 'dashboard.read' | 'campaign.read' | 'campaign.write' | 'campaign.validate' | 'campaign.execute' | 'sms.read' | 'templates.manage' | 'settings.manage' | 'users.manage' | 'audit.read'
+export type User = { id: string; name: string; email: string; roles: string[]; permissions: Permission[]; active: boolean; createdAt: string }
+export type Campaign = { id: string; reference: string; name: string; description: string; agency: string; from: string; to: string; status: CampaignStatus; creator: string; createdAt: string; scheduledAt?: string; templateId: string; invoiceIds: string[] }
+export type Invoice = { id: string; reference: string; customer: string; agency: string; date: string; phone?: string; amount: number }
+export type Sms = { id: string; campaignId?: string; invoiceRef: string; phone: string; type: 'Notification' | 'Vérification'; date: string; status: SmsStatus; attempts: number; providerRef?: string }
+export type Template = { id: string; channel: 'SMS' | 'Email'; name: string; usage: string; subject?: string; body: string; text?: string; active: boolean }
+export type Audit = { id: string; date: string; actor: string; action: string; resource: string; result: string }
+export type Settings = { url: string; auth: string; sender: string; timeout: number; rate: number; host: string; port: number; security: string; username: string; fromEmail: string; fromName: string; replyTo: string; hasSecret: boolean; lastTest: string }

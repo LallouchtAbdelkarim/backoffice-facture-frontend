@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="#fff" stroke="#e6ebea" stroke-width="2"/>
+  <path d="M12 24V13h5v4h5V9h20v8h5v-4h5v11M23 14h18M27 14v9m10-9v9" fill="none" stroke="#d62828" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5 40c16-11 35-12 54-8-13 1-29 6-43 14C12 43 9 41 5 40Z" fill="#2ba435"/>
+  <path d="M6 48c18-9 35-9 52-7-15 2-30 6-43 13-3-3-6-5-9-6Z" fill="#0879be"/>
+  <rect x="17" y="30" width="33" height="18" rx="5" fill="#fff"/>
+  <text x="33.5" y="43.4" text-anchor="middle" fill="#0879be" font-family="Arial,sans-serif" font-size="15" font-weight="900" letter-spacing="-1.4">SRM</text>
+</svg>

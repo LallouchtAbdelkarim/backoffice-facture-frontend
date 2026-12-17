@@ -1,0 +1,30 @@
+.audit-date { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: var(--text-sm); }
+.audit-date input { width: 150px; }
+.audit-table td { white-space: nowrap; }
+.audit-object { display: flex; flex-direction: column; }
+.audit-object strong { color: var(--gray-900); font-weight: 600; }
+.audit-object small { color: var(--text-muted); font-size: var(--text-xs); }
+.audit-none { color: var(--text-subtle); }
+.audit-details { display: flex; flex-direction: column; gap: 4px; }
+.audit-details > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.audit-details > div > span:first-child { margin-right: 2px; color: var(--text-muted); font-size: var(--text-xs); }
+.audit-more { color: var(--text-muted); font-size: var(--text-xs); cursor: help; }
+.audit-table tbody.is-stale { opacity: .6; transition: opacity .15s; }
+/* Phones: each event becomes a small card instead of a squeezed table row. */
+@media (max-width: 640px) {
+  .audit-date { flex: 1 1 calc(50% - 8px); }
+  .audit-date input { width: 100%; }
+  .audit-table thead { display: none; }
+  .audit-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 14px var(--space-4); border-bottom: 1px solid var(--gray-100); }
+  .audit-table tbody tr:last-child { border-bottom: 0; }
+  .audit-table td, .audit-table td:first-child, .audit-table td:last-child { display: block; padding: 0; border: 0; white-space: normal; }
+  .audit-table td:nth-child(1) { grid-column: 1; grid-row: 1; align-self: center; }
+  .audit-table td:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .audit-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .audit-table td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+  .audit-table td.col-hide-md { display: block; grid-column: 1 / -1; grid-row: 4; }
+  .audit-table td:nth-child(5):has(> .audit-none) { display: none; }
+  .audit-object { flex-direction: row; align-items: baseline; gap: 6px; }
+}
+
+.audit-exports { display: flex; gap: 8px; flex-wrap: wrap; }
