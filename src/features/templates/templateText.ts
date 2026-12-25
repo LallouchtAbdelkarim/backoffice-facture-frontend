@@ -7,10 +7,15 @@ export function usedVariables(text: string): string[] {
 }
 
 /** Replaces known placeholders with their example value. Unknown ones are left as written. */
-export function renderPreview(text: string, variables: VariableInfo[]): string {
+export function renderPreview(text: string, variables: VariableInfo[], escape = false): string {
   const examples = new Map(variables.map(variable => [variable.name, variable.example]))
-  return text.replace(PLACEHOLDER, (whole, name: string) => examples.get(name) ?? whole)
+  return text.replace(PLACEHOLDER, (whole, name: string) => { const value = examples.get(name); return value === undefined ? whole : escape ? escapeHtml(value) : value })
 }
+
+const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** An e-mail body is sent as HTML as soon as it contains an HTML tag (same rule as the server). */
+export const isHtml = (body: string) => /<\s*\/?\s*(html|body|p|div|br|table|tr|td|a|b|i|u|strong|em|h[1-6]|span|ul|ol|li|img|hr|style)\b/i.test(body)
 
 const GSM_BASIC = new Set([...'@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\u001bÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà'])
 const GSM_EXTENDED = new Set([...'^{}\\[~]|€'])

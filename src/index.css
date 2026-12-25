@@ -544,3 +544,8 @@ th[aria-sort='ascending'] .sort-button svg, th[aria-sort='descending'] .sort-but
   .stat-hint { display: none; }
 }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+
+/* Logo du menu centré */
+.sidebar-brand, .shell-collapsed .sidebar-brand { justify-content: center; padding: 0 var(--space-4); }
+.sidebar-brand img { object-position: center; }
+.sidebar-brand .sidebar-close { position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); }

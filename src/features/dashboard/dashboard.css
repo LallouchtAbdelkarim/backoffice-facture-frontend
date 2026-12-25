@@ -19,3 +19,5 @@
 .trend-delivered,.legend-delivered{background:var(--brand-500)}
 .trend-accepted,.legend-accepted{background:var(--accent-500)}
 .dashboard-aside .aside-top h2, .dashboard-aside .aside-section-title h3 { color: #fff; }
+
+.dashboard-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }

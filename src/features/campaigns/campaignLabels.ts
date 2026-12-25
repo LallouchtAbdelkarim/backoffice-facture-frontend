@@ -9,10 +9,10 @@ export const preparationLabels: Record<PreparationStatus, [label: string, tone: 
   en_attente: ['En attente', 'gray'], en_cours: ['En cours', 'blue'], terminee: ['Terminée', 'green'], echec: ['Échec', 'red'],
 }
 export const recipientStatusLabels: Record<RecipientStatus, [label: string, tone: Tone]> = { pret: ['Prêt', 'green'], anomalie: ['Anomalie', 'amber'], exclu: ['Exclu', 'gray'] }
-export const sendStatusLabels: Record<SendStatus, [label: string, tone: Tone]> = { en_attente: ['En attente', 'gray'], en_cours: ['En cours', 'blue'], accepte: ['Accepté', 'green'], echoue: ['Échoué', 'red'], inconnu: ['Résultat inconnu', 'amber'] }
+export const sendStatusLabels: Record<SendStatus, [label: string, tone: Tone]> = { en_attente: ['En attente', 'gray'], sans_sms: ['E-mail seulement', 'blue'], en_cours: ['En cours', 'blue'], accepte: ['Accepté', 'green'], echoue: ['Échoué', 'red'], inconnu: ['Résultat inconnu', 'amber'] }
 export const reasonLabels: Record<string, string> = {
   telephone_absent: 'Téléphone absent', telephone_invalide: 'Téléphone invalide', telephone_fixe: 'Numéro fixe (pas de SMS)', client_introuvable: 'Client introuvable',
-  contact_non_autorise: 'Contact non autorisé', litige: 'Facture en litige', facture_annulee: 'Facture annulée', client_inactif: 'Client inactif',
+  contact_non_autorise: 'Contact non autorisé', litige: 'Facture en litige', facture_annulee: 'Facture annulée', client_inactif: 'Client inactif', sms_impossible: 'E-mail seulement (pas de SMS)', email_absent: 'E-mail absent', email_invalide: 'E-mail invalide',
 }
 export const reasonLabel = (reason: string | null) => reason ? reasonLabels[reason] ?? reason : '—'
 

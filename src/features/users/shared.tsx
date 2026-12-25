@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Eye, EyeOff, Wand2 } from 'lucide-reac
 import { IconButton } from '../../components/ui'
 
 export const permissionCategories: Record<string, string> = {
-  audit: 'Audit', campaigns: 'Campagnes', dashboard: 'Dashboard', email_settings: 'Paramètres Email', email_templates: 'Modèles Email',
+  audit: 'Audit', campaigns: 'Campagnes', dashboard: 'Dashboard', email: 'Suivi e-mails', email_settings: 'Paramètres Email', email_templates: 'Modèles Email',
   profiles: 'Profils', roles: 'Rôles', sms: 'Suivi SMS', sms_settings: 'Paramètres SMS', sms_templates: 'Modèles SMS', users: 'Agents',
 }
 const actions: Record<string, string> = {

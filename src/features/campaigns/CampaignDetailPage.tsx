@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Download, FilterX, Pause, Pencil, Play, RefreshCw, Send, Users, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Download, FileText, FilterX, Pause, Pencil, Play, RefreshCw, Send, Users, XCircle } from 'lucide-react'
 import { Alert, Badge, Button, Card, CardHeader, Dialog, EmptyState, Field, Loading, Pagination, SearchInput, StatCard, TableSkeleton, useToast } from '../../components/ui'
 import { RECIPIENT_PAGE_SIZE, campaignsApi } from '../../services/api/campaigns'
 import { apiFieldErrors, toApiError } from '../../services/api/client'
@@ -10,11 +10,11 @@ import { useAuth } from '../auth/AuthContext'
 import { formatDate } from '../users/shared'
 import { criteriaParts, isMoving, isPreparing, preparationLabels, preparationPercent, reasonLabel, reasonLabels, recipientStatusLabels, sendStatusLabels, statusLabels } from './campaignLabels'
 import { eventLabel } from './campaignEvents'
+import { openRecipientInvoice } from './openInvoice'
 import '../users/users-page.css'
 import './campaigns-page.css'
 
-const TABS = ['Résumé', 'Destinataires', 'SMS', 'Préparation', 'Historique'] as const
-type Tab = typeof TABS[number]
+type Tab = 'Résumé' | 'Destinataires' | 'SMS' | 'E-mails' | 'Préparation' | 'Historique'
 type Action = 'validate' | 'schedule' | 'unschedule' | 'prepare' | 'execute' | 'pause' | 'resume' | 'cancel'
 
 export function CampaignDetailPage() {
@@ -41,6 +41,7 @@ function Detail({ campaign, tab, setTab }: { campaign: Campaign; tab: Tab; setTa
   const canPause = campaign.allowed.pause && can('campaigns.pause')
   const canResume = campaign.allowed.resume && can('campaigns.resume')
   const canCancel = campaign.allowed.cancel && can('campaigns.cancel')
+  const tabs: Tab[] = ['Résumé', 'Destinataires', ...(campaign.sendSms ? ['SMS' as const] : []), ...(campaign.sendEmail ? ['E-mails' as const] : []), 'Préparation', 'Historique']
   const started = campaign.sending !== null && !['created', 'validated', 'scheduled'].includes(campaign.status) && !(campaign.status === 'cancelled' && !campaign.startedAt)
   return <div className="campaigns-page">
     <Link className="back-link" to="/campagnes"><ArrowLeft size={15} aria-hidden="true" />Campagnes</Link>
@@ -49,53 +50,65 @@ function Detail({ campaign, tab, setTab }: { campaign: Campaign; tab: Tab; setTa
         <div className="campaign-head-line"><span className="badge badge-gray badge-mono">{campaign.reference}</span><Badge dot tone={tone} value={label} /></div>
         <h1>{campaign.name}</h1>
         {campaign.description && <p className="muted">{campaign.description}</p>}
+        <div className="campaign-meta">
+          <span><CalendarClock size={14} aria-hidden="true" />Créée par <strong>{campaign.creator?.name ?? '—'}</strong> le {formatDate(campaign.createdAt, true)}</span>
+          <span><FileText size={14} aria-hidden="true" />Modèle : <strong>{campaign.template?.name ?? '—'}</strong>{campaign.template && !campaign.template.isActive && <Badge tone="red" value="Inactif" />}</span>
+          {campaign.validator && <span><CheckCircle2 size={14} aria-hidden="true" />Validée par <strong>{campaign.validator.name}</strong></span>}
+          <span className="campaign-criteria">{criteriaParts(campaign.criteria).map(part => <span key={part} className="permission-chip">{part}</span>)}</span>
+        </div>
       </div>
       <div className="campaign-actions">
-        {canEdit && <Link className="btn btn-secondary" to={`/campagnes/${campaign.id}/modifier`}><Pencil size={15} aria-hidden="true" />Modifier</Link>}
-        {canPrepare && <Button variant="secondary" onClick={() => setAction('prepare')}><RefreshCw size={15} aria-hidden="true" />Relancer la préparation</Button>}
-        {canUnschedule && <Button variant="secondary" onClick={() => setAction('unschedule')}>Retirer la programmation</Button>}
-        {canSchedule && <Button variant={campaign.status === 'scheduled' ? 'secondary' : 'primary'} onClick={() => setAction('schedule')}><CalendarClock size={15} aria-hidden="true" />{campaign.status === 'scheduled' ? 'Reprogrammer' : 'Programmer'}</Button>}
-        {canPause && <Button variant="secondary" onClick={() => setAction('pause')}><Pause size={15} aria-hidden="true" />Mettre en pause</Button>}
-        {canResume && <Button onClick={() => setAction('resume')}><Play size={15} aria-hidden="true" />Reprendre</Button>}
-        {canExecute && <Button variant={campaign.status === 'validated' ? 'primary' : 'secondary'} onClick={() => setAction('execute')}><Send size={15} aria-hidden="true" />Exécuter maintenant</Button>}
         {canCancel && <Button variant="danger" onClick={() => setAction('cancel')}><XCircle size={15} aria-hidden="true" />Annuler la campagne</Button>}
+        {canUnschedule && <Button variant="secondary" onClick={() => setAction('unschedule')}>Retirer la programmation</Button>}
+        {canPrepare && <Button variant="secondary" onClick={() => setAction('prepare')}><RefreshCw size={15} aria-hidden="true" />Relancer la préparation</Button>}
+        {canEdit && <Link className="btn btn-secondary" to={`/campagnes/${campaign.id}/modifier`}><Pencil size={15} aria-hidden="true" />Modifier</Link>}
+        {canPause && <Button variant="secondary" onClick={() => setAction('pause')}><Pause size={15} aria-hidden="true" />Mettre en pause</Button>}
+        {canSchedule && <Button variant={campaign.status === 'scheduled' || canValidate || canExecute ? 'secondary' : 'primary'} onClick={() => setAction('schedule')}><CalendarClock size={15} aria-hidden="true" />{campaign.status === 'scheduled' ? 'Reprogrammer' : 'Programmer'}</Button>}
+        {canExecute && <Button variant={campaign.status === 'validated' ? 'primary' : 'secondary'} onClick={() => setAction('execute')}><Send size={15} aria-hidden="true" />Exécuter maintenant</Button>}
+        {canResume && <Button onClick={() => setAction('resume')}><Play size={15} aria-hidden="true" />Reprendre</Button>}
         {canValidate && <Button onClick={() => setAction('validate')}><CheckCircle2 size={15} aria-hidden="true" />Valider</Button>}
       </div>
     </div>
     {campaign.status === 'scheduled' && campaign.scheduledAt && <Alert tone="info">Programmée pour le <strong>{formatDate(campaign.scheduledAt, true)}</strong>.</Alert>}
     {campaign.preparation.status === 'echec' && campaign.status === 'created' && <Alert tone="danger" action={canPrepare ? <Button size="sm" variant="secondary" onClick={() => setAction('prepare')}>Relancer</Button> : undefined}>La préparation a échoué : {campaign.preparation.message ?? 'erreur inconnue'}</Alert>}
     {preparing && <Alert tone="info">Préparation des destinataires en cours : {campaign.preparation.processed} contrat(s) traité(s) sur {campaign.preparation.total || '…'}.</Alert>}
-    {started && campaign.sending && <SendingCard campaign={campaign} />}
+    {started && campaign.sending && campaign.sendSms && <SendingCard campaign={campaign} channel="sms" />}
+    {started && campaign.sending?.email && <SendingCard campaign={campaign} channel="email" />}
     <div className="stat-grid">
       <StatCard icon={CheckCircle2} tone="green" label="Prêts à envoyer" value={campaign.volumes.ready} hint="Impayées avec un numéro valide" />
       <StatCard icon={AlertTriangle} tone="amber" label="Anomalies" value={campaign.volumes.anomalies} hint="À corriger dans Wat.erp" />
       <StatCard icon={XCircle} tone="purple" label="Exclus" value={campaign.volumes.excluded} hint="Litige, contact refusé…" />
       <StatCard icon={Users} label="Factures retenues" value={campaign.volumes.total} hint="Impayées dans la sélection" />
     </div>
-    <div className="tabs" role="tablist" aria-label="Sections de la campagne">{TABS.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{name}</button>)}</div>
+    <div className="tabs" role="tablist" aria-label="Sections de la campagne">{tabs.map(name => <button key={name} role="tab" aria-selected={tab === name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{name}</button>)}</div>
     {tab === 'Résumé' && <Summary campaign={campaign} />}
     {tab === 'Destinataires' && <Recipients campaign={campaign} mode="recipients" />}
     {tab === 'SMS' && (started ? <Recipients campaign={campaign} mode="sms" /> : <Card><EmptyState icon={Send} title="Aucun envoi pour le moment" description="Les SMS apparaissent ici dès que la campagne est lancée." /></Card>)}
+    {tab === 'E-mails' && (started ? <Recipients campaign={campaign} mode="email" /> : <Card><EmptyState icon={Send} title="Aucun envoi pour le moment" description="Les e-mails apparaissent ici dès que la campagne est lancée." /></Card>)}
     {tab === 'Préparation' && <Preparation campaign={campaign} canPrepare={canPrepare} onPrepare={() => setAction('prepare')} />}
     {tab === 'Historique' && <History campaign={campaign} />}
     {action && <ActionDialog action={action} campaign={campaign} onClose={() => setAction(null)} />}
   </div>
 }
 
-function SendingCard({ campaign }: { campaign: Campaign }) {
-  const s = campaign.sending!
+function SendingCard({ campaign, channel }: { campaign: Campaign; channel: 'sms' | 'email' }) {
+  const mail = channel === 'email'
+  const s = mail ? campaign.sending!.email! : campaign.sending!
   const done = s.accepted + s.failed + s.unknown
   const percent = s.total ? Math.round(done / s.total * 100) : 0
   return <Card>
-    <div className="prep-head"><div><strong>Envoi des SMS</strong><p className="muted">{campaign.status === 'running' ? 'Envoi en cours.' : campaign.status === 'paused' ? 'Envoi en pause : les SMS restants partiront à la reprise.' : campaign.finishedAt ? `Terminé le ${formatDate(campaign.finishedAt, true)}.` : ''}</p></div><Badge dot tone={statusLabels[campaign.status][1]} value={statusLabels[campaign.status][0]} /></div>
-    <div className="progress" role="progressbar" aria-label="Progression de l’envoi" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${percent}%` }} /></div>
-    <div className="sending-counts">
-      <span><Badge tone="green" value={String(s.accepted)} /> acceptés par le fournisseur</span>
-      <span><Badge tone="gray" value={String(s.pending + s.inProgress)} /> en attente</span>
-      <span><Badge tone="red" value={String(s.failed)} /> échoués</span>
-      <span><Badge tone="amber" value={String(s.unknown)} /> résultat inconnu</span>
+    <div className="prep-head"><div><strong>{mail ? 'Envoi des e-mails' : 'Envoi des SMS'}</strong><p className="muted">{campaign.status === 'running' ? 'Envoi en cours.' : campaign.status === 'paused' ? `Envoi en pause : les ${mail ? 'e-mails' : 'SMS'} restants partiront à la reprise.` : campaign.finishedAt ? `Terminé le ${formatDate(campaign.finishedAt, true)}.` : ''}</p></div><Badge dot tone={statusLabels[campaign.status][1]} value={statusLabels[campaign.status][0]} /></div>
+    <div className="send-bar send-bar-lg" role="img" aria-label={`${percent} % traités`}>
+      <span className="is-ok" style={{ width: `${s.total ? s.accepted / s.total * 100 : 0}%` }} /><span className="is-ko" style={{ width: `${s.total ? s.failed / s.total * 100 : 0}%` }} /><span className="is-unknown" style={{ width: `${s.total ? s.unknown / s.total * 100 : 0}%` }} />
     </div>
-    <p className="muted">« Accepté » signifie que le serveur SMS a pris le message en charge, pas que le client l’a reçu. Un résultat inconnu n’est jamais renvoyé automatiquement.</p>
+    <div className="send-tiles">
+      <div className="tile-ok"><strong>{s.accepted}</strong><span>{mail ? 'acceptés par le serveur mail' : 'acceptés par le fournisseur'}</span></div>
+      <div><strong>{s.pending + s.inProgress}</strong><span>en attente</span></div>
+      <div className="tile-ko"><strong>{s.failed}</strong><span>échoués</span></div>
+      <div className="tile-unknown"><strong>{s.unknown}</strong><span>résultat inconnu</span></div>
+      <div className="tile-total"><strong>{percent} %</strong><span>traités ({done} sur {s.total})</span></div>
+    </div>
+    <p className="muted">{mail ? '« Accepté » signifie que le serveur mail a pris le message en charge, pas qu’il est arrivé dans la boîte du client (vérifiez aussi les courriers indésirables).' : '« Accepté » signifie que le serveur SMS a pris le message en charge, pas que le client l’a reçu. Un résultat inconnu n’est jamais renvoyé automatiquement.'}</p>
   </Card>
 }
 
@@ -103,7 +116,9 @@ function Summary({ campaign }: { campaign: Campaign }) {
   return <Card><dl className="summary-list">
     <div><dt>Sélection</dt><dd className="campaign-criteria">{criteriaParts(campaign.criteria).map(part => <span key={part} className="permission-chip">{part}</span>)}{campaign.criteria.communes.length > 1 && <span className="muted">({campaign.criteria.communes.join(', ')})</span>}</dd></div>
     <div><dt>Factures</dt><dd>Validées et impayées</dd></div>
-    <div><dt>Modèle de message</dt><dd>{campaign.template ? <>{campaign.template.name}{!campaign.template.isActive && <> <Badge tone="red" value="Inactif" /></>}</> : '—'}</dd></div>
+    <div><dt>Canaux</dt><dd>{campaign.sendSms && campaign.sendEmail ? 'SMS + e-mail' : campaign.sendEmail ? 'E-mail seulement' : 'SMS'}</dd></div>
+    {campaign.sendSms && <div><dt>Modèle SMS</dt><dd>{campaign.template ? <>{campaign.template.name}{!campaign.template.isActive && <> <Badge tone="red" value="Inactif" /></>}</> : '—'}</dd></div>}
+    {campaign.sendEmail && <div><dt>Modèle e-mail</dt><dd>{campaign.emailTemplate ? <>{campaign.emailTemplate.name}{!campaign.emailTemplate.isActive && <> <Badge tone="red" value="Inactif" /></>}</> : '—'}</dd></div>}
     <div><dt>Créée</dt><dd>{campaign.creator?.name ?? '—'} · {formatDate(campaign.createdAt, true)}</dd></div>
     <div><dt>Validée</dt><dd>{campaign.validator ? `${campaign.validator.name} · ${formatDate(campaign.validatedAt, true)}` : 'Pas encore validée'}{campaign.validationDefinitive && !campaign.validator && <> <Badge tone="blue" value="Validation définitive demandée" /></>}</dd></div>
     <div><dt>Programmation</dt><dd>{campaign.scheduledAt ? formatDate(campaign.scheduledAt, true) : '—'}</dd></div>
@@ -126,7 +141,7 @@ function Preparation({ campaign, canPrepare, onPrepare }: { campaign: Campaign; 
   </Card>
 }
 
-function Recipients({ campaign, mode }: { campaign: Campaign; mode: 'recipients' | 'sms' }) {
+function Recipients({ campaign, mode }: { campaign: Campaign; mode: 'recipients' | 'sms' | 'email' }) {
   const toast = useToast()
   const [status, setStatus] = useState('')
   const [reason, setReason] = useState('')
@@ -134,11 +149,18 @@ function Recipients({ campaign, mode }: { campaign: Campaign; mode: 'recipients'
   const [debounced, setDebounced] = useState('')
   const [page, setPage] = useState(1)
   const [exporting, setExporting] = useState(false)
+  const [openingInvoice, setOpeningInvoice] = useState<string | null>(null)
+  async function openInvoice(row: CampaignRecipient) {
+    setOpeningInvoice(row.id)
+    try { await openRecipientInvoice(campaign.id, row.id) }
+    catch (error) { toast(toApiError(error).message, 'error') } finally { setOpeningInvoice(null) }
+  }
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const sms = mode === 'sms'
+  const mail = mode === 'email'
   const [sendStatus, setSendStatus] = useState('')
-  const params = { page, status: sms ? 'pret' : status || undefined, reason: reason || undefined, search: debounced || undefined, sendStatus: sms ? sendStatus || undefined : undefined }
-  const query = useQuery({ queryKey: ['campaign', campaign.id, 'recipients', params], queryFn: () => campaignsApi.recipients(campaign.id, params), retry: false, placeholderData: previous => previous, refetchInterval: campaign.status === 'running' && sms ? 3000 : false })
+  const params = { page, status: sms || mail ? 'pret' : status || undefined, reason: reason || undefined, search: debounced || undefined, sendStatus: sms ? sendStatus || undefined : undefined, channel: mail ? 'email' as const : undefined, emailStatus: mail ? sendStatus || undefined : undefined }
+  const query = useQuery({ queryKey: ['campaign', campaign.id, 'recipients', params], queryFn: () => campaignsApi.recipients(campaign.id, params), retry: false, placeholderData: previous => previous, refetchInterval: campaign.status === 'running' && (sms || mail) ? 3000 : false })
   const rows = query.data?.items ?? []
   const total = query.data?.pagination.total ?? 0
   const filtered = Boolean(status || reason || debounced || sendStatus)
@@ -159,27 +181,29 @@ function Recipients({ campaign, mode }: { campaign: Campaign; mode: 'recipients'
     } catch (error) { toast(toApiError(error).message, 'error') } finally { setExporting(false) }
   }
   return <Card className="card-flush">
-    <CardHeader title={sms ? 'Suivi des SMS' : 'Destinataires'} description={sms ? 'État d’envoi de chaque SMS. Les numéros de téléphone sont masqués.' : 'Une ligne par facture. Les numéros de téléphone sont masqués.'} action={!sms && campaign.volumes.anomalies > 0 ? <Button variant="secondary" size="sm" loading={exporting} onClick={() => void exportAnomalies()}><Download size={14} aria-hidden="true" />Exporter les anomalies (CSV)</Button> : undefined} />
+    <CardHeader title={mail ? 'Suivi des e-mails' : sms ? 'Suivi des SMS' : 'Destinataires'} description={mail ? 'État d’envoi de chaque e-mail. Les adresses sont masquées.' : sms ? 'État d’envoi de chaque SMS. Les numéros de téléphone sont masqués.' : 'Une ligne par facture. Les numéros de téléphone sont masqués.'} action={!sms && !mail && campaign.volumes.anomalies > 0 ? <Button variant="secondary" size="sm" loading={exporting} onClick={() => void exportAnomalies()}><Download size={14} aria-hidden="true" />Exporter les anomalies (CSV)</Button> : undefined} />
     <div className="toolbar">
       <SearchInput label="Rechercher un destinataire" placeholder="Facture, contrat, client…" value={search} onChange={onSearch} />
-      {sms ? <select aria-label="Filtrer par état d’envoi" value={sendStatus} onChange={event => { setSendStatus(event.target.value); setPage(1) }}><option value="">Tous les états</option>{Object.entries(sendStatusLabels).map(([code, [text]]) => <option key={code} value={code}>{text}</option>)}</select>
+      {sms || mail ? <select aria-label="Filtrer par état d’envoi" value={sendStatus} onChange={event => { setSendStatus(event.target.value); setPage(1) }}><option value="">Tous les états</option>{Object.entries(sendStatusLabels).map(([code, [text]]) => <option key={code} value={code}>{text}</option>)}</select>
       : <><select aria-label="Filtrer par statut" value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option value="">Tous les statuts</option>{Object.entries(recipientStatusLabels).map(([code, [text]]) => <option key={code} value={code}>{text}</option>)}</select>
       <select aria-label="Filtrer par motif" value={reason} onChange={event => { setReason(event.target.value); setPage(1) }}><option value="">Tous les motifs</option>{Object.entries(reasonLabels).map(([code, text]) => <option key={code} value={code}>{text}</option>)}</select></>}
       {filtered && <Button variant="ghost" size="sm" onClick={reset}><FilterX size={15} aria-hidden="true" />Réinitialiser</Button>}
     </div>
     {query.error && !query.data ? <div className="users-inline-alert"><Alert tone="danger">{toApiError(query.error).message}</Alert></div> : <div className="table-wrap" aria-busy={query.isFetching}><table className="recipients-table">
-      <thead><tr><th>Facture</th><th className="col-hide-md">Date</th><th className="col-num">Montant</th><th>Client</th><th className="col-hide-md">Téléphone</th><th>{sms ? 'Envoi' : 'Statut'}</th></tr></thead>
-      {query.isPending ? <TableSkeleton columns={6} rows={6} columnClasses={[undefined, 'col-hide-md', undefined, undefined, 'col-hide-md']} /> : rows.length ? <tbody className={query.isPlaceholderData ? 'is-stale' : ''}>{rows.map(row => {
-        const [text, tone] = sms && row.sendStatus ? sendStatusLabels[row.sendStatus] : recipientStatusLabels[row.status]
+      <thead><tr><th>Facture</th><th className="col-hide-md">Date</th><th className="col-num">Montant</th><th>Client</th><th className="col-hide-md">{mail ? 'E-mail' : 'Téléphone'}</th><th>{sms || mail ? 'Envoi' : 'Statut'}</th><th><span className="sr-only">Facture</span></th></tr></thead>
+      {query.isPending ? <TableSkeleton columns={7} rows={6} columnClasses={[undefined, 'col-hide-md', undefined, undefined, 'col-hide-md']} /> : rows.length ? <tbody className={query.isPlaceholderData ? 'is-stale' : ''}>{rows.map(row => {
+        const channelStatus = mail ? row.emailStatus : sms ? row.sendStatus : null
+        const [text, tone] = channelStatus ? sendStatusLabels[channelStatus] : recipientStatusLabels[row.status]
         return <tr key={row.id}>
           <td><strong className="mono">{row.invoiceNumber}</strong><small className="users-sub">Contrat {row.contractNumber}</small></td>
           <td className="col-hide-md users-date">{new Date(`${row.invoiceDate}T00:00:00`).toLocaleDateString('fr-FR')}</td>
           <td className="col-num">{row.amount.toLocaleString('fr-FR', { style: 'currency', currency: 'MAD' })}</td>
           <td>{row.clientName ?? '—'}<small className="users-sub">N° {row.clientNumber}</small></td>
-          <td className="col-hide-md mono">{row.phone ?? '—'}</td>
-          <td><Badge tone={tone} value={text} />{sms ? row.sendError && <small className="users-sub">{row.sendError}</small> : row.reason && <small className="users-sub">{reasonLabel(row.reason)}</small>}{sms && row.attempts > 1 && <small className="users-sub">{row.attempts} tentatives</small>}</td>
+          <td className="col-hide-md mono">{mail ? row.email ?? '—' : row.phone ?? '—'}{!mail && row.email && <small className="users-sub">{row.email}{row.emailStatus && sendStatusLabels[row.emailStatus] ? ` · e-mail ${sendStatusLabels[row.emailStatus][0].toLowerCase()}` : ''}</small>}</td>
+          <td><Badge tone={tone} value={text} />{mail ? row.emailError && <small className="users-sub">{row.emailError}</small> : sms ? row.sendError && <small className="users-sub">{row.sendError}</small> : row.reason && <small className="users-sub">{reasonLabel(row.reason)}</small>}{(mail ? row.emailAttempts : sms ? row.attempts : 0) > 1 && <small className="users-sub">{mail ? row.emailAttempts : row.attempts} tentatives</small>}</td>
+          <td className="row-action"><Button variant="ghost" size="sm" disabled={openingInvoice === row.id} onClick={() => void openInvoice(row)}><FileText size={14} aria-hidden="true" />{openingInvoice === row.id ? 'Ouverture…' : 'Facture'}</Button></td>
         </tr>
-      })}</tbody> : <tbody><tr><td colSpan={6}>{filtered ? <EmptyState icon={FilterX} title="Aucun résultat" description="Aucun destinataire ne correspond à ces critères." action={<Button size="sm" variant="secondary" onClick={reset}>Réinitialiser</Button>} />
+      })}</tbody> : <tbody><tr><td colSpan={7}>{filtered ? <EmptyState icon={FilterX} title="Aucun résultat" description="Aucun destinataire ne correspond à ces critères." action={<Button size="sm" variant="secondary" onClick={reset}>Réinitialiser</Button>} />
         : <EmptyState icon={Users} title="Aucun destinataire" description={isPreparing(campaign) ? 'La préparation est en cours.' : 'Aucune facture impayée ne correspond à la sélection.'} />}</td></tr></tbody>}
     </table></div>}
     {query.data && total > 0 && <Pagination page={page} setPage={setPage} total={total} size={RECIPIENT_PAGE_SIZE} />}

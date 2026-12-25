@@ -10,6 +10,7 @@ const nav: NavItem[] = [
   { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.read', group: 'Pilotage' },
   { label: 'Campagnes', path: '/campagnes', icon: Megaphone, permission: 'campaigns.read', group: 'Pilotage' },
   { label: 'Suivi SMS', path: '/sms', icon: MessageSquare, permission: 'sms.read', group: 'Pilotage' },
+  { label: 'Suivi e-mails', path: '/emails', icon: Mail, permission: 'email.read', group: 'Pilotage' },
   { label: 'Modèles SMS', path: '/modeles/sms', icon: FileText, permission: 'sms_templates.read', group: 'Modèles' },
   { label: 'Modèles Email', path: '/modeles/email', icon: Mail, permission: 'email_templates.read', group: 'Modèles' },
   { label: 'Paramètres SMS', path: '/parametres/sms', icon: Settings, permission: 'sms_settings.read', group: 'Paramètres' },
@@ -20,7 +21,7 @@ const nav: NavItem[] = [
   // { label: 'Journal d’actions', path: '/audit', icon: permission: 'audit.read', group: 'Administration' },
 ]
 // Only the modules connected to the API appear in the navigation.
-const isConnected = (item: NavItem) => item.path === '/dashboard' || item.path === '/sms' || item.path.startsWith('/utilisateurs') || item.path.startsWith('/campagnes') || item.path === '/audit' || item.path.startsWith('/parametres') || item.path.startsWith('/modeles')
+const isConnected = (item: NavItem) => item.path === '/dashboard' || item.path === '/sms' || item.path === '/emails' || item.path.startsWith('/utilisateurs') || item.path.startsWith('/campagnes') || item.path === '/audit' || item.path.startsWith('/parametres') || item.path.startsWith('/modeles')
 const otherPages: Record<string, string> = { '/acces-refuse': 'Accès refusé' }
 const COLLAPSED_KEY = 'backoffice.sidebar.collapsed'
 

@@ -8,6 +8,7 @@ import type { MessageTemplate, TemplateChannel, TemplateUsage, UsageInfo } from 
 import { useAuth } from '../auth/AuthContext'
 import { Toggle } from '../settings/SettingsParts'
 import { formatDate } from '../users/shared'
+import { EmailPreview } from './EmailPreview'
 import { renderPreview, smsStats, usedVariables } from './templateText'
 import '../users/users-page.css'
 import './templates-page.css'
@@ -140,8 +141,8 @@ function TemplateEditor({ channel, template, usages, readOnly, onClose, onSaved 
             <div><dt>Encodage</dt><dd>{stats.encoding}</dd></div>
           </dl>
           {stats.encoding !== 'GSM-7' && <p className="template-preview-note">Certains caractères (ê, â, î, ô, ç, l’arabe…) imposent l’Unicode : 70 caractères par SMS au lieu de 160.</p>}
-        </> : <div className="email-preview"><div className="email-preview-subject">{renderPreview(subject, info.variables) || <span className="template-preview-empty">Objet</span>}</div><div className="email-preview-body">{preview || <span className="template-preview-empty">Votre message apparaîtra ici.</span>}</div></div>}
-        <p className="template-preview-note">Texte brut. Les valeurs affichées sont des exemples, pas de vraies données client.</p>
+        </> : <EmailPreview subject={subject} body={body} variables={info.variables} />}
+        <p className="template-preview-note">Texte brut, ou HTML (dès qu’une balise est présente). Les valeurs affichées sont des exemples, pas de vraies données client.</p>
       </aside>
       <div className="actions template-actions">
         <Button type="button" variant="secondary" disabled={mutation.isPending} onClick={onClose}>{readOnly ? 'Fermer' : 'Annuler'}</Button>

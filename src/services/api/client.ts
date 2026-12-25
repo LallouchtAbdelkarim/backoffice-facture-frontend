@@ -1,5 +1,5 @@
 import axios, { AxiosError } from 'axios'
-import type { Agent, Session } from './types'
+import type { Agent, MfaStep, Session } from './types'
 
 const options = { baseURL: import.meta.env.VITE_API_BASE_URL?.trim() || '/api/v1', timeout: 15_000, withCredentials: true, headers: { Accept: 'application/json' } }
 export const apiClient = axios.create(options)
@@ -24,7 +24,17 @@ export async function refreshSession(): Promise<Agent> {
   return refreshing
 }
 export async function restoreSession() { if (identity) return identity; if (!csrf()) return null; return refreshSession() }
-export async function loginSession(email: string, password: string) { return accept((await sessionClient.post<Session>('/auth/login', { email, password })).data) }
+/** Renvoie l'agent, ou l'étape MFA (202) : le navigateur doit alors aller chez MFA (le mfa_token reste dans un cookie serveur). */
+export async function loginSession(email: string, password: string): Promise<Agent | MfaStep> {
+  const { data } = await sessionClient.post<Session | MfaStep>('/auth/login', { email, password })
+  return 'mfaRequired' in data ? data : accept(data)
+}
+let completing: Promise<Agent> | null = null
+/** Au retour de MFA. 409 MFA_EN_ATTENTE tant que le facteur n'est pas validé. Appels simultanés fusionnés (le token ne se consomme qu'une fois). */
+export function completeMfa(): Promise<Agent> {
+  completing ??= sessionClient.post<Session>('/auth/mfa', {}).then(response => accept(response.data)).finally(() => { completing = null })
+  return completing
+}
 export async function logoutSession() { await apiClient.post('/auth/logout', {}); clearSession() }
 /** Public : un mot de passe temporaire ne donne pas de session (la connexion répond MOT_DE_PASSE_A_CHANGER). Sésame vérifie l'ancien mot de passe et ferme toutes les sessions du compte. */
 export async function changePassword(email: string, currentPassword: string, newPassword: string) { await sessionClient.post('/auth/password', { email, currentPassword, newPassword }); clearSession() }

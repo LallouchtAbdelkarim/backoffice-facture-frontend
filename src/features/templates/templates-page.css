@@ -42,3 +42,13 @@
 .email-preview-body { max-height: 320px; overflow-y: auto; padding: var(--space-3); color: var(--gray-700); font-size: var(--text-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) { .template-editor { grid-template-columns: 1fr; } .template-preview { position: static; } }
+
+.email-preview-frame { display: block; width: 100%; height: 340px; border: 0; background: #fff; }
+
+/* Éditeur de modèle : modal plus large et plus haut, aperçu plus grand */
+.dialog:has(.template-editor) { width: min(96vw, 1440px); max-height: 94vh; }
+.template-editor { grid-template-columns: minmax(0, 1fr) minmax(360px, 480px); gap: var(--space-6); }
+.template-editor-form textarea { min-height: 360px; resize: vertical; }
+.template-preview { max-height: calc(94vh - 240px); overflow-y: auto; }
+.template-preview .email-preview-frame { height: 480px; }
+.template-preview .email-preview-body { max-height: 480px; }

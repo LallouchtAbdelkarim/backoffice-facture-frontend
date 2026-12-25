@@ -51,7 +51,12 @@
 .stepper .is-current .stepper-dot { background: var(--brand-500); color: #fff; }
 .stepper .is-done button { color: var(--gray-700); cursor: pointer; opacity: 1; }
 .stepper .is-done .stepper-dot { background: var(--success-600); color: #fff; }
-.campaign-form { max-width: 760px; }
+.campaign-form-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-5); align-items: start; }
+.campaign-aside { position: sticky; top: var(--space-4); }
+.campaign-aside .campaign-preview { margin-top: var(--space-4); max-width: none; }
+.campaign-aside-note { margin: var(--space-4) 0 0; font-size: var(--text-sm); }
+.campaign-form .campaign-preview { max-width: none; }
+@media (max-width: 1000px) { .campaign-form-layout { grid-template-columns: 1fr; } .campaign-aside { position: static; } }
 .campaign-form-actions { padding-top: var(--space-4); border-top: 1px solid var(--gray-100); }
 .chip-input { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: var(--control-h); padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-xs); cursor: text; }
 .chip-input:focus-within { border-color: var(--brand-500); box-shadow: var(--ring); }
@@ -80,3 +85,55 @@
 .sending-counts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0 var(--space-2); font-size: var(--text-sm); color: var(--gray-700); }
 .sending-counts span { display: inline-flex; align-items: center; gap: 6px; }
 .campaigns-page > .card { margin-bottom: var(--space-4); }
+
+/* List: status filter buttons, row layout, sending progress */
+.status-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-4); }
+.status-pills button { display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface); cursor: pointer; font-size: var(--text-sm); color: var(--gray-700); }
+.status-pills button strong { font-size: var(--text-md); font-variant-numeric: tabular-nums; color: var(--gray-900); }
+.status-pills button:hover { border-color: var(--border-strong); }
+.status-pills button.is-active { border-color: var(--brand-500); background: var(--brand-50); color: var(--brand-700); box-shadow: 0 0 0 1px var(--brand-500); }
+.status-pills .pill-green strong { color: var(--success-600); } .status-pills .pill-red strong { color: var(--danger-600); }
+.campaigns-table .campaign-criteria { display: flex; flex-wrap: wrap; gap: 4px; min-width: 170px; max-width: 260px; }
+.campaigns-table .campaign-criteria .permission-chip { white-space: nowrap; }
+.campaigns-table td.row-action { width: 1%; white-space: nowrap; text-align: right; }
+.campaign-volumes { min-width: 230px; gap: 6px; }
+.volume-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.send-bar { display: flex; width: 100%; max-width: 240px; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--gray-100); }
+.send-bar span { display: block; height: 100%; }
+.send-bar .is-ok { background: var(--success-600); } .send-bar .is-ko { background: var(--danger-600); } .send-bar .is-unknown { background: #f59e0b; }
+.send-legend { color: var(--text-muted); font-size: var(--text-xs); }
+.send-legend .ok { color: var(--success-600); } .send-legend .ko { color: var(--danger-600); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Detail: header meta, action order, sending summary, recipient actions */
+.campaign-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-5); margin-top: var(--space-3); color: var(--text-muted); font-size: var(--text-sm); }
+.campaign-meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.campaign-meta strong { color: var(--gray-800); font-weight: 600; }
+.campaign-meta .campaign-criteria { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.campaign-actions { align-items: center; justify-content: flex-end; }
+.send-bar-lg { max-width: none; height: 10px; margin: var(--space-3) 0 var(--space-4); }
+.send-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); }
+.send-tiles > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+.send-tiles strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; color: var(--gray-900); line-height: 1.2; }
+.send-tiles span { color: var(--text-muted); font-size: var(--text-xs); }
+.send-tiles .tile-ok strong { color: var(--success-600); } .send-tiles .tile-ko strong { color: var(--danger-600); } .send-tiles .tile-unknown strong { color: #b45309; }
+.send-tiles .tile-total { background: var(--gray-50); }
+.recipients-table td.row-action { width: 1%; white-space: nowrap; text-align: right; }
+.campaign-form .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); align-items: start; }
+.campaign-form .field-wide { grid-column: 1 / -1; }
+.campaign-form .form-grid input[type="date"] { padding-inline: 8px; font-size: var(--text-sm); }
+.campaign-form-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+.campaign-aside .summary-list > div { display: flex; flex-direction: column; gap: 4px; grid-template-columns: none; }
+.campaign-aside .summary-list dd { margin: 0; text-align: left; word-break: normal; overflow-wrap: anywhere; }
+.agency-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.agency-picker label { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); cursor: pointer; background: var(--surface); }
+.agency-picker label.is-on, .agency-picker .agency-all:has(:checked) { border-color: var(--brand-500); background: var(--brand-50); color: var(--brand-700); }
+.agency-picker .agency-all { grid-column: 1 / -1; font-weight: 600; }
+.campaign-form-layout { align-items: stretch; }
+.campaign-aside { position: static; }
+.campaign-aside > .card, .campaign-aside > div { height: 100%; }
+.campaign-aside .summary-list > div { padding-block: 8px; }
+.channel-card { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.channel-card.is-on { border-color: var(--brand-500); }
+.channel-card .campaign-preview { max-width: none; }
+.recap-previews { display: flex; flex-wrap: wrap; gap: var(--space-2); }

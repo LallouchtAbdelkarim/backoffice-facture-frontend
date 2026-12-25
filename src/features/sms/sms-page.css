@@ -5,3 +5,11 @@
 .sms-counters button.is-active { border-color: var(--brand-600, #0b6aa2); box-shadow: 0 0 0 1px var(--brand-600, #0b6aa2); }
 .sms-status { display: flex; gap: 6px; flex-wrap: wrap; }
 .audit-table td.sms-note { white-space: normal; max-width: 260px; }
+.sms-counters .sms-accepte strong { color: var(--success-600); } .sms-counters .sms-echoue strong { color: var(--danger-600); } .sms-counters .sms-inconnu strong { color: #b45309; }
+.sms-rate { margin: -4px 0 16px; color: var(--text-muted); font-size: var(--text-sm); }
+.sms-rate strong { color: var(--gray-900); } .sms-rate .sms-rate-ko { color: var(--danger-600); font-weight: 600; }
+.sms-head-actions { display: flex; align-items: center; gap: 8px; }
+.audit-table td.sms-note.is-error { color: var(--danger-600); }
+.audit-table td.row-action { width: 1%; white-space: nowrap; text-align: right; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.spin { animation: sms-spin 1s linear infinite; } @keyframes sms-spin { to { transform: rotate(360deg); } }
